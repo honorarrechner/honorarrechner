@@ -340,6 +340,8 @@
   let toastTimer = null;
   let activeDrag = null;
   let memoryOnly = false;
+  // Keep the per-position editor state stable across DOM refreshes (e.g. split/remove).
+  const openEditors = new Set();
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const positionsEl = $('#positions');
@@ -528,6 +530,7 @@
     const inactiveClass = optional && !position.enabled ? ' disabled-overlay' : '';
     const title = escapeHtml(position.name);
     const icon = optional ? '＋' : '▦';
+    const editorOpen = openEditors.has(position.id);
     const steps = position.segments.map((segment, index) => {
       const start = segmentStart(position, index);
       const last = index === position.segments.length - 1;
@@ -548,12 +551,12 @@
           <div class="position-title-group"><div class="position-icon" aria-hidden="true">${icon}</div><input class="position-name" type="text" value="${title}" data-position-name aria-label="Name der Position"></div>
         </div>
         <div class="position-tools">
-          <button class="btn btn-small edit-position" type="button" data-action="toggle-editor" aria-expanded="false" aria-controls="editor-${escapeHtml(position.id)}">✎ Bearbeiten</button>
+          <button class="btn btn-small edit-position" type="button" data-action="toggle-editor" aria-expanded="${editorOpen}" aria-controls="editor-${escapeHtml(position.id)}">${editorOpen ? '× Schließen' : '✎ Bearbeiten'}</button>
           ${optional ? `<label class="optional-toggle"><input type="checkbox" data-enabled ${position.enabled ? 'checked' : ''}><span>Aktiv</span></label><button class="icon-btn delete" type="button" data-action="remove-position" title="Position löschen" aria-label="Position löschen">×</button>` : '<span class="local-tag" style="padding:5px 8px;font-size:9px">Pflicht</span>'}
         </div>
       </div>
       <div class="position-meta">${optional ? 'Zusatzleistung' : 'Immer enthalten · nicht abwählbar'} · aktuell <strong data-current-price>${escapeHtml(formatMoney(positionPrice(position)))}</strong></div>
-      <div class="position-editor" id="editor-${escapeHtml(position.id)}" hidden>
+      <div class="position-editor" id="editor-${escapeHtml(position.id)}" ${editorOpen ? '' : 'hidden'}>
         <div class="position-settings">
           <span class="setting-label">Anzeigebereich der Preisstaffel</span>
           <label class="inline-setting"><span>Umsatz bis</span><input type="number" min="1000" step="10000" inputmode="decimal" value="${position.xMax}" data-xmax aria-label="Dargestellter Umsatzbereich in Euro"><strong>€</strong></label>
@@ -573,6 +576,8 @@
   }
 
   function renderPositions() {
+    const validIds = new Set(state.positions.map(position => position.id));
+    for (const id of openEditors) if (!validIds.has(id)) openEditors.delete(id);
     positionsEl.innerHTML = state.positions.map(renderPosition).join('');
     state.positions.forEach(renderChart);
   }
@@ -591,6 +596,20 @@
       const amount = active ? positionPrice(position) : 0;
       return `<div class="summary-line ${active ? '' : 'off'}"><span class="line-name">${escapeHtml(position.name || 'Unbenannte Position')}${active ? '' : ' · aus'}</span><span class="line-value">${formatMoney(amount)}</span></div>`;
     }).join('');
+  }
+
+  // Keep the numeric controls below the chart in sync with edits made by dragging.
+  function syncStepFields(position) {
+    const card = positionsEl.querySelector(`[data-position-id="${CSS.escape(position.id)}"]`);
+    if (!card) return;
+    position.segments.forEach((segment, index) => {
+      const priceInput = card.querySelector(`[data-step-price="${index}"]`);
+      if (priceInput) priceInput.value = String(segment.price);
+      const boundaryInput = card.querySelector(`[data-step-boundary="${index}"]`);
+      if (boundaryInput) boundaryInput.value = String(segment.to);
+      const startInput = card.querySelector(`[data-step-start="${index}"]`);
+      if (startInput) startInput.value = String(segmentStart(position, index));
+    });
   }
 
   function renderAll() {
@@ -626,6 +645,8 @@
       { to: middle, price: segment.price },
       { to: end, price: segment.price }
     );
+    // Preserve the expanded editor while the position card is re-rendered.
+    openEditors.add(position.id);
     renderAll(); scheduleSave();
   }
 
@@ -635,6 +656,7 @@
     if (index > 0) position.segments[index - 1].to = removed.to;
     position.segments.splice(index, 1);
     position.segments[position.segments.length - 1].to = position.xMax;
+    openEditors.add(position.id);
     renderAll(); scheduleSave();
   }
 
@@ -642,6 +664,7 @@
     const position = getPosition(id);
     if (!position || position.kind === 'base') return;
     state.positions = state.positions.filter(p => p.id !== id);
+    openEditors.delete(id);
     renderAll(); scheduleSave(); showToast('Position wurde entfernt.');
   }
 
@@ -719,6 +742,8 @@
       const editor = card.querySelector('.position-editor');
       const open = editor.hidden;
       editor.hidden = !open;
+      if (open) openEditors.add(position.id);
+      else openEditors.delete(position.id);
       button.setAttribute('aria-expanded', String(open));
       button.textContent = open ? '× Schließen' : '✎ Bearbeiten';
       return;
@@ -767,7 +792,9 @@
       const value = ((localX - PLOT.left) / PLOT.width) * position.xMax;
       updateBoundary(position, activeDrag.index, value);
     }
-    renderChart(position); renderSummary();
+    renderChart(position);
+    syncStepFields(position);
+    renderSummary();
   });
   document.addEventListener('pointerup', () => {
     if (!activeDrag) return;
