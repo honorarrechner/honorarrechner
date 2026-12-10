@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f6f2">
+<title>Honorarrechner – lokal</title>
+<style>
+  :root {
+    --bg: #f4f6f2;
+    --paper: #ffffff;
+    --ink: #1d2925;
+    --muted: #6f7d76;
+    --line: #e2e8e2;
+    --green: #1f654c;
+    --green-dark: #174b39;
+    --green-soft: #eaf3ed;
+    --lime: #d3e6a3;
+    --amber: #ad7b2c;
+    --red: #b64c43;
+    --shadow: 0 10px 32px rgba(27, 47, 37, .055);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  .app-header {
+    position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; padding: 14px max(22px, calc((100vw - 1200px)/2));
+    background: rgba(248, 249, 246, .92); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(220,228,220,.85);
+  }
+  .brand { display:flex; align-items:center; gap:11px; min-width: 0; }
+  .brand-mark { width:38px; height:38px; display:grid; place-items:center; border-radius:12px; color:white; background:var(--green); font-weight:800; letter-spacing:-1px; }
+  .brand-title { font-weight:750; letter-spacing:-.025em; }
+  .brand-sub { color:var(--muted); font-size:12px; }
+  .header-actions { display:flex; align-items:center; gap:8px; }
+  .btn {
+    border:1px solid var(--line); background:white; color:var(--ink); border-radius:11px; padding:9px 13px;
+    font-weight:650; font-size:13px; transition: .15s ease; display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  }
+  .btn:hover { border-color:#b7c8bb; transform:translateY(-1px); }
+  .btn-primary { background:var(--green); color:white; border-color:var(--green); }
+  .btn-primary:hover { background:var(--green-dark); border-color:var(--green-dark); }
+  .btn-quiet { background:transparent; }
+  .btn-danger { color:var(--red); }
+  .btn-small { padding:7px 10px; font-size:12px; border-radius:9px; }
+  .save-indicator { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:12px; white-space:nowrap; margin-left:3px; }
+  .save-dot { width:7px;height:7px;border-radius:50%;background:#65a17b; }
+  main { max-width:1200px; margin:0 auto; padding:34px 22px 80px; }
+  .intro { display:flex; justify-content:space-between; align-items:flex-end; gap:24px; margin:6px 0 28px; }
+  .eyebrow { color:var(--green); text-transform:uppercase; font-weight:800; letter-spacing:.12em; font-size:10px; margin-bottom:9px; }
+  h1 { margin:0; font-size:clamp(29px, 4vw, 43px); letter-spacing:-.055em; line-height:1.04; }
+  .intro p { color:var(--muted); max-width:490px; margin:11px 0 0; font-size:14px; }
+  .local-tag { background:var(--green-soft); color:var(--green-dark); border:1px solid #d5e7d9; padding:8px 11px; border-radius:100px; font-size:11px; font-weight:700; white-space:nowrap; }
+  .main-grid { display:grid; grid-template-columns:minmax(0, 1fr) 325px; gap:20px; align-items:start; }
+  .left-column { min-width:0; display:grid; gap:18px; }
+  .panel, .position-card { background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+  .revenue-panel { padding:22px 24px; display:flex; align-items:center; justify-content:space-between; gap:22px; }
+  .section-kicker { color:var(--muted); text-transform:uppercase; font-size:10px; font-weight:800; letter-spacing:.12em; }
+  .revenue-panel h2 { margin:4px 0 0; font-size:20px; letter-spacing:-.035em; }
+  .revenue-panel .hint { margin:3px 0 0; font-size:12px; color:var(--muted); }
+  .money-input-wrap { width:min(340px, 52%); position:relative; }
+  .money-input-wrap input { width:100%; padding:14px 48px 14px 15px; border-radius:12px; border:1.5px solid #cad7cc; font-size:22px; font-weight:750; color:var(--ink); letter-spacing:-.03em; background:#fbfcfa; outline:none; }
+  .money-input-wrap input:focus, .field-input:focus { border-color:var(--green); box-shadow:0 0 0 3px rgba(31,101,76,.1); }
+  .money-input-wrap span { position:absolute; right:16px; top:50%; transform:translateY(-50%); color:var(--muted); font-weight:700; }
+  .positions-head { display:flex; align-items:center; justify-content:space-between; gap:15px; margin:10px 2px 0; }
+  .positions-head h2 { margin:0; font-size:17px; letter-spacing:-.025em; }
+  .positions-head p { margin:3px 0 0; color:var(--muted); font-size:12px; }
+  #positions { display:grid; gap:8px; }
+  .position-card { padding:13px 16px; min-width:0; }
+  .position-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .position-title-group { flex:1; min-width:0; display:flex; align-items:center; gap:10px; }
+  .position-icon { width:34px;height:34px;flex:none;border-radius:10px;background:var(--green-soft);color:var(--green);display:grid;place-items:center;font-size:16px;font-weight:800; }
+  .position-name { border:0; outline:0; padding:4px 2px; min-width:0; width:100%; font-size:16px; font-weight:750; letter-spacing:-.025em; color:var(--ink); background:transparent; border-bottom:1px solid transparent; }
+  .position-name:focus { border-bottom-color:var(--green); }
+  .position-meta { font-size:11px; color:var(--muted); margin:0 0 0 44px; }
+  .optional-toggle { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; font-weight:650; white-space:nowrap; padding-top:5px; }
+  .optional-toggle input { width:17px; height:17px; accent-color:var(--green); }
+  .position-tools { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:6px; }
+  .edit-position { white-space:nowrap; }
+  .position-editor { margin-top:12px; padding-top:12px; border-top:1px solid #edf1ec; }
+  .position-editor[hidden] { display:none !important; }
+  .position-settings { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 9px; padding:9px 11px; border-radius:11px; background:#f7f9f6; }
+  .setting-label { color:var(--muted); font-size:11px; }
+  .inline-setting { display:flex; align-items:center; gap:8px; font-size:11px; color:var(--muted); }
+  .inline-setting input { width:120px; max-width:42vw; border:1px solid var(--line); border-radius:8px; background:white; color:var(--ink); padding:7px 8px; text-align:right; font-weight:650; outline:0; }
+  .chart-shell { position:relative; margin:0 -4px; }
+  .chart-head { display:flex; justify-content:space-between; align-items:center; gap:10px; color:var(--muted); font-size:11px; padding:1px 5px 4px; }
+  .chart-head strong { color:#43534a; font-weight:700; }
+  .chart { display:block; width:100%; height:auto; aspect-ratio:760/260; overflow:visible; touch-action:none; user-select:none; }
+  .chart .grid-line { stroke:#e9eee9; stroke-width:1; }
+  .chart .axis-line { stroke:#aebbb1; stroke-width:1.15; }
+  .chart .axis-label { fill:#849188; font-size:11px; }
+  .chart .bar { fill:#cfe2d4; stroke:#9ebda6; stroke-width:1; }
+  .chart .bar.alt { fill:#b9d5c2; }
+  .chart .bar-top { stroke:#4f8966; stroke-width:2.4; stroke-linecap:round; }
+  .chart .price-handle { fill:#fff; stroke:#276b4f; stroke-width:3; cursor:ns-resize; }
+  .chart .boundary-line { stroke:#6e9a7a; stroke-width:1.5; stroke-dasharray:4 4; }
+  .chart .boundary-handle { fill:#fff; stroke:#276b4f; stroke-width:3; cursor:ew-resize; }
+  .chart .current-line { stroke:#b17b33; stroke-width:2; stroke-dasharray:5 4; }
+  .chart .current-dot { fill:#b17b33; }
+  .chart .price-text { fill:#355b43; font-size:12px; font-weight:750; }
+  .chart-legend { display:flex; align-items:center; gap:14px; padding:0 7px; margin-top:-1px; color:var(--muted); font-size:10px; }
+  .legend-mark { display:inline-block; width:8px;height:8px;border-radius:3px;background:#b9d5c2;margin-right:5px; }
+  .legend-line { display:inline-block; width:15px; border-top:2px dashed #b17b33; margin-right:5px; vertical-align:middle; }
+  .drag-help { margin:7px 6px 0; color:#7b8980; font-size:10px; }
+  .steps-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:17px 1px 7px; }
+  .steps-head strong { font-size:12px; }
+  .steps-head span { font-size:10px; color:var(--muted); }
+  .step-row { display:grid; grid-template-columns:minmax(85px,1fr) minmax(115px, 1.2fr) minmax(110px,1.1fr) auto; gap:9px; align-items:center; padding:9px 10px; border:1px solid #edf0ec; border-radius:10px; margin-top:6px; }
+  .step-label { font-size:11px; color:#6f7d76; font-weight:650; }
+  .field-wrap { position:relative; min-width:0; }
+  .field-wrap input { width:100%; min-width:0; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 28px 8px 9px; outline:0; text-align:right; font-size:12px; font-weight:650; color:var(--ink); }
+  .field-wrap .suffix { position:absolute; right:9px; top:50%; transform:translateY(-50%); color:#8a968e; font-size:10px; pointer-events:none; }
+  .field-caption { display:block; font-size:9px; color:#89958d; margin:0 0 3px 2px; }
+  .step-actions { display:flex; align-items:center; gap:5px; }
+  .icon-btn { width:31px;height:31px;border:1px solid var(--line);background:white;border-radius:8px;color:#607067;display:grid;place-items:center;font-size:17px;line-height:1; }
+  .icon-btn:hover { border-color:#afc5b4;color:var(--green); }
+  .icon-btn.delete:hover { border-color:#e8c5c1;color:var(--red); }
+  .disabled-overlay { opacity:.48; }
+  .disabled-overlay .chart, .disabled-overlay .steps-area, .disabled-overlay .position-settings { pointer-events:none; }
+  .empty-note { border:1px dashed #cbd8cc; border-radius:14px; padding:23px; text-align:center; color:var(--muted); background:#fbfcfa; font-size:13px; }
+  .summary-panel { position:sticky; top:85px; overflow:hidden; }
+  .summary-top { padding:22px 22px 18px; background:#1e4f3d; color:white; }
+  .summary-top .section-kicker { color:#bdd7c5; }
+  .summary-top h2 { margin:5px 0 0; font-size:16px; letter-spacing:-.02em; }
+  .total-label { margin-top:23px; font-size:11px; color:#c7dccd; }
+  .total-value { font-size:34px; line-height:1.1; font-weight:800; letter-spacing:-.055em; margin-top:2px; overflow-wrap:anywhere; }
+  .summary-content { padding:17px 20px 20px; }
+  .summary-content h3 { margin:0 0 12px; color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.12em; }
+  .summary-line { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid #eff2ee; font-size:12px; }
+  .summary-line:last-child { border-bottom:0; }
+  .summary-line .line-name { color:#56655c; min-width:0; overflow-wrap:anywhere; }
+  .summary-line .line-value { white-space:nowrap; font-weight:700; color:#26352c; }
+  .summary-line.off .line-name, .summary-line.off .line-value { color:#a0aaa3; }
+  .summary-total-row { margin-top:11px; padding-top:14px; border-top:1px solid #dce5dc; display:flex; justify-content:space-between; gap:12px; font-weight:800; font-size:13px; }
+  .summary-foot { color:var(--muted); font-size:10px; margin:13px 0 0; line-height:1.5; }
+  .summary-actions { display:grid; gap:8px; margin-top:18px; }
+  .summary-actions .btn { width:100%; }
+  .notice { margin-top:18px; padding:12px 14px; border:1px solid #e8e4d7; background:#fbf9f1; color:#766c4e; border-radius:12px; font-size:11px; line-height:1.55; }
+  .toast { position:fixed; bottom:22px; left:50%; transform:translate(-50%, 20px); opacity:0; pointer-events:none; padding:11px 16px; background:#203d30; color:white; border-radius:11px; box-shadow:var(--shadow); font-size:12px; z-index:100; transition:.2s; }
+  .toast.show { transform:translate(-50%, 0); opacity:1; }
+  footer { max-width:1200px; margin:0 auto; padding:0 22px 30px; color:#87928a; font-size:10px; }
+  .sr-only { position:absolute; width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
+  @media (max-width: 920px) {
+    .main-grid { grid-template-columns:minmax(0,1fr) 285px; gap:14px; }
+    .position-card { padding:12px 14px; }
+    .step-row { grid-template-columns:minmax(70px,.8fr) minmax(100px,1fr) minmax(100px,1fr) auto; gap:6px; }
+  }
+  @media (max-width: 760px) {
+    .app-header { padding:10px 15px; }
+    .brand-sub, .save-indicator { display:none; }
+    .brand-mark { width:34px;height:34px; }
+    .btn { padding:8px 10px; font-size:12px; }
+    main { padding:25px 14px 45px; }
+    .intro { display:block; margin-bottom:20px; }
+    .local-tag { display:inline-flex; margin-top:14px; }
+    .main-grid { grid-template-columns:1fr; }
+    .summary-panel { order:-1; position:relative; top:auto; display:grid; grid-template-columns:1fr 1fr; }
+    .summary-top { padding:16px 17px; }
+    .summary-top h2 { font-size:14px; }
+    .total-label { margin-top:14px; }
+    .total-value { font-size:27px; }
+    .summary-content { padding:15px 15px 14px; }
+    .summary-content h3 { margin-bottom:5px; }
+    .summary-line { padding:6px 0; font-size:11px; }
+    .summary-total-row { margin-top:6px; padding-top:9px; font-size:12px; }
+    .summary-foot { display:none; }
+    .notice { grid-column:1/-1; margin:0; border-radius:0 0 16px 16px; border-top:0; }
+    .revenue-panel { padding:17px; align-items:flex-start; }
+    .money-input-wrap { width:48%; min-width:130px; }
+    .money-input-wrap input { font-size:19px; padding:12px 38px 12px 10px; }
+    .money-input-wrap span { right:11px; }
+  }
+  @media (max-width: 520px) {
+    .app-header { gap:8px; }
+    .header-actions { gap:5px; }
+    .header-actions .btn { padding:8px 9px; }
+    .header-actions .btn .full-label { display:none; }
+    .brand-title { font-size:13px; }
+    h1 { font-size:32px; }
+    .intro p { font-size:13px; }
+    .summary-panel { grid-template-columns:1fr; }
+    .summary-top { display:flex; justify-content:space-between; align-items:center; gap:14px; }
+    .summary-top h2 { margin-top:3px; }
+    .summary-top .total-label { margin:0 0 3px; text-align:right; }
+    .summary-top .total-value { font-size:25px; text-align:right; }
+    .summary-content { padding:12px 16px; }
+    .summary-content h3 { display:none; }
+    .summary-line { padding:5px 0; }
+    .summary-total-row { margin-top:5px; }
+    .notice { margin:0; }
+    .revenue-panel { display:block; }
+    .money-input-wrap { width:100%; margin-top:14px; }
+    .position-card { padding:11px 10px; }
+    .position-top { gap:7px; }
+    .position-icon { width:30px;height:30px; }
+    .position-name { font-size:14px; }
+    .optional-toggle { font-size:11px; gap:5px; }
+    .edit-position { padding:6px 8px; font-size:11px; }
+    .position-settings { padding:8px 9px; }
+    .inline-setting input { width:108px; }
+    .step-row { grid-template-columns:1fr 1fr; gap:8px; padding:9px; }
+    .step-label { grid-column:1/-1; }
+    .step-actions { justify-content:flex-end; }
+    .field-wrap input { padding-top:9px;padding-bottom:9px; }
+    .chart-head { font-size:10px; }
+    .chart-legend { font-size:9px; gap:9px; }
+    .drag-help { font-size:9px; }
+    .positions-head { align-items:flex-start; }
+    .positions-head .btn { white-space:nowrap; }
+  }
+  .print-only { display:none; }
+  @page { size:A4; margin:18mm; }
+  @media print {
+    html, body { background:#fff !important; color:#17231c !important; }
+    body > * { display:none !important; }
+    body > #printDocument { display:block !important; }
+    #printDocument { width:100%; color:#17231c; font:11pt/1.5 Arial, sans-serif; }
+    .print-page { max-width:100%; margin:0 auto; }
+    .print-brand { color:#1f654c; font-size:10pt; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .print-page h1 { margin:8mm 0 2mm; font-size:25pt; letter-spacing:-.04em; }
+    .print-subtitle { margin:0 0 9mm; color:#647269; font-size:10pt; }
+    .print-meta { display:flex; justify-content:space-between; gap:12mm; margin:0 0 8mm; padding:4mm 5mm; background:#f3f6f2 !important; border:1px solid #dfe7df; border-radius:3mm; }
+    .print-meta div { min-width:0; }
+    .print-meta small { display:block; color:#68776d; font-size:8pt; text-transform:uppercase; letter-spacing:.08em; }
+    .print-meta strong { display:block; margin-top:1mm; font-size:12pt; }
+    .print-page table { width:100%; border-collapse:collapse; }
+    .print-page th { padding:3mm 2mm; color:#5f6e64; text-align:left; font-size:8pt; text-transform:uppercase; letter-spacing:.08em; border-bottom:1px solid #bfcbbf; }
+    .print-page th:last-child, .print-page td:last-child { text-align:right; white-space:nowrap; }
+    .print-page td { padding:4mm 2mm; border-bottom:1px solid #e6ece6; }
+    .print-page tfoot td { padding-top:5mm; border-top:2px solid #1f654c; border-bottom:0; font-size:13pt; font-weight:700; }
+    .print-foot { margin-top:12mm; padding-top:4mm; border-top:1px solid #e1e8e1; color:#68776d; font-size:8pt; }
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-mark">H</div>
+    <div><div class="brand-title">Honorarrechner</div><div class="brand-sub">Individuelle Preisstaffeln</div></div>
+  </div>
+  <div class="header-actions">
+    <span class="save-indicator" id="saveIndicator"><i class="save-dot"></i><span id="saveText">Lokale Speicherung</span></span>
+    <button class="btn btn-quiet" id="importButton" type="button" title="JSON-Konfiguration importieren">↥ <span class="full-label">JSON laden</span></button>
+    <button class="btn btn-primary" id="exportButton" type="button" title="JSON-Konfiguration exportieren">↧ <span class="full-label">JSON speichern</span></button>
+    <input class="sr-only" type="file" id="importFile" accept=".json,application/json">
+  </div>
+</header>
+<main>
+  <section class="intro">
+    <div>
+      <div class="eyebrow">Klar kalkuliert. Transparent angeboten.</div>
+      <h1>Honorar auf einen Blick.</h1>
+      <p>Trage den Umsatz ein und stelle für jede Leistung eine eigene Preisstaffel ein. Der Gesamtbetrag aktualisiert sich automatisch.</p>
+    </div>
+    <div class="local-tag">● Nur lokal gespeichert · keine Cloud</div>
+  </section>
+
+  <div class="main-grid">
+    <div class="left-column">
+      <section class="panel revenue-panel" aria-labelledby="revenueHeading">
+        <div>
+          <div class="section-kicker">Berechnungsgrundlage</div>
+          <h2 id="revenueHeading">Jahresumsatz</h2>
+          <p class="hint">Der Umsatz bestimmt den Preis in jeder Staffel.</p>
+        </div>
+        <label class="money-input-wrap">
+          <span>€</span>
+          <input id="revenueInput" type="number" min="0" step="1000" inputmode="decimal" value="100000" aria-label="Umsatz in Euro">
+        </label>
+      </section>
+
+      <div class="positions-head">
+        <div><h2>Honorarpositionen</h2><p>Grundpaket plus gewählte Zusatzleistungen</p></div>
+        <button class="btn btn-primary" id="addPosition" type="button">＋ Position hinzufügen</button>
+      </div>
+      <section id="positions" aria-label="Honorarpositionen"></section>
+    </div>
+
+    <aside class="panel summary-panel" aria-label="Honorarübersicht">
+      <div class="summary-top">
+        <div>
+          <div class="section-kicker">Dein Ergebnis</div>
+          <h2>Voraussichtliches Honorar</h2>
+        </div>
+        <div>
+          <div class="total-label">Gesamtsumme · netto</div>
+          <div class="total-value" id="totalValue">500,00&nbsp;€</div>
+        </div>
+      </div>
+      <div class="summary-content">
+        <h3>Zusammensetzung</h3>
+        <div id="summaryLines"></div>
+        <div class="summary-total-row"><span>Gesamt</span><span id="summaryTotal">500,00&nbsp;€</span></div>
+        <p class="summary-foot">Es werden ausschließlich das Grundpaket und aktivierte Zusatzpositionen addiert.</p>
+        <div class="summary-actions">
+          <button class="btn btn-primary" id="exportPdfButton" type="button">▤ PDF exportieren</button>
+        </div>
+      </div>
+      <div class="notice">Hinweis: Die Startwerte sind Beispiele. Passe Umsatzbereich und Preise an deine eigene Honorarstruktur an. Liegt der Umsatz über dem dargestellten Bereich, gilt die letzte Preisstufe weiter.</div>
+    </aside>
+  </div>
+</main>
+<footer>Alle Berechnungen erfolgen direkt in deinem Browser. Deine Daten werden in der IndexedDB dieses Browsers gespeichert.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<section class="print-only" id="printDocument" aria-hidden="true"></section>
+
+<script>
+(() => {
+  'use strict';
+
+  const DB_NAME = 'HonorarrechnerLocalDB';
+  const DB_VERSION = 1;
+  const STORE_NAME = 'calculator';
+  const STATE_KEY = 'current';
+  const PLOT = { left: 74, right: 20, top: 18, bottom: 214, width: 666, height: 196 };
+  const money = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const whole = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
+  const compact = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
+
+  const defaultState = () => ({
+    schemaVersion: 1,
+    revenue: 100000,
+    positions: [{
+      id: makeId(), name: 'Grundpaket', kind: 'base', enabled: true,
+      xMax: 250000, segments: [{ to: 250000, price: 500 }]
+    }]
+  });
+
+  let state = defaultState();
+  let db = null;
+  let saveTimer = null;
+  let toastTimer = null;
+  let activeDrag = null;
+  let memoryOnly = false;
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const positionsEl = $('#positions');
+
+  function makeId() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+  }
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+  }
+  function toNum(value, fallback = 0) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : fallback;
+  }
+  function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
+  function formatMoney(value) { return money.format(Math.max(0, toNum(value))); }
+  function formatAxis(value) { return value === 0 ? '0' : compact.format(value); }
+  function getPosition(id) { return state.positions.find(p => p.id === id); }
+  function positionPrice(position, revenue = state.revenue) {
+    if (!position || !position.segments.length) return 0;
+    const segment = position.segments.find(s => revenue <= s.to) || position.segments[position.segments.length - 1];
+    return Math.max(0, toNum(segment.price));
+  }
+  function sumTotal() {
+    return state.positions.reduce((sum, p) => sum + ((p.kind === 'base' || p.enabled) ? positionPrice(p) : 0), 0);
+  }
+  function segmentStart(position, index) { return index === 0 ? 0 : position.segments[index - 1].to; }
+
+  function normalizeState(raw) {
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.positions)) throw new Error('Die JSON-Datei enthält keine gültige Positionsliste.');
+    const normalized = {
+      schemaVersion: 1,
+      revenue: Math.max(0, toNum(raw.revenue, 100000)),
+      positions: raw.positions.map((p, index) => {
+        const xMax = Math.max(1000, toNum(p.xMax, 250000));
+        let sourceSegments = Array.isArray(p.segments) ? p.segments : [];
+        if (!sourceSegments.length) sourceSegments = [{ to: xMax, price: 0 }];
+        const segments = [];
+        let previous = 0;
+        for (let i = 0; i < sourceSegments.length; i++) {
+          const src = sourceSegments[i] || {};
+          const isLast = i === sourceSegments.length - 1;
+          let end = isLast ? xMax : clamp(toNum(src.to, xMax), previous + Math.max(1, xMax * 0.0001), xMax);
+          if (end <= previous) continue;
+          segments.push({ to: end, price: Math.max(0, toNum(src.price, 0)) });
+          previous = end;
+        }
+        if (!segments.length) segments.push({ to: xMax, price: 0 });
+        segments[segments.length - 1].to = xMax;
+        return {
+          id: typeof p.id === 'string' && p.id ? p.id : makeId(),
+          name: typeof p.name === 'string' ? p.name : `Position ${index + 1}`,
+          kind: p.kind === 'base' ? 'base' : 'optional',
+          enabled: p.kind === 'base' ? true : p.enabled !== false,
+          xMax,
+          segments
+        };
+      })
+    };
+    let base = normalized.positions.find(p => p.kind === 'base');
+    if (!base) {
+      base = { id: makeId(), name: 'Grundpaket', kind: 'base', enabled: true, xMax: 250000, segments: [{ to: 250000, price: 500 }] };
+      normalized.positions.unshift(base);
+    }
+    normalized.positions = normalized.positions.filter((p, i) => p.kind !== 'base' || p === base);
+    base.name = base.name || 'Grundpaket';
+    base.kind = 'base'; base.enabled = true;
+    return normalized;
+  }
+
+  function openDatabase() {
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('IndexedDB ist in diesem Browser nicht verfügbar.'));
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains(STORE_NAME)) database.createObjectStore(STORE_NAME);
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('Datenbank konnte nicht geöffnet werden.'));
+      request.onblocked = () => reject(new Error('Datenbanköffnung wurde blockiert.'));
+    });
+  }
+  function readSavedState(database) {
+    return new Promise((resolve, reject) => {
+      const request = database.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(STATE_KEY);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error);
+    });
+  }
+  function writeSavedState(database, value) {
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, 'readwrite');
+      transaction.objectStore(STORE_NAME).put(value, STATE_KEY);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error('Speichern fehlgeschlagen.'));
+      transaction.onabort = () => reject(transaction.error || new Error('Speichern abgebrochen.'));
+    });
+  }
+  function setSaveStatus(text, failed = false) {
+    $('#saveText').textContent = text;
+    $('.save-dot').style.background = failed ? '#c26a54' : '#65a17b';
+  }
+  function scheduleSave() {
+    setSaveStatus('Änderungen werden gespeichert …');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      if (!db) { setSaveStatus(memoryOnly ? 'Nur für diese Sitzung' : 'Nicht gespeichert', true); return; }
+      try {
+        await writeSavedState(db, structuredClone(state));
+        setSaveStatus('In diesem Browser gespeichert');
+      } catch (error) {
+        console.error(error); setSaveStatus('Speichern fehlgeschlagen', true);
+      }
+    }, 250);
+  }
+
+  function showToast(message) {
+    const toast = $('#toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+  }
+
+  function renderChart(position) {
+    const svg = document.querySelector(`svg.chart[data-chart-id="${CSS.escape(position.id)}"]`);
+    if (!svg) return;
+    const xMax = position.xMax;
+    const maxPrice = Math.max(0, ...position.segments.map(s => s.price));
+    const yMax = niceYMax(maxPrice);
+    const x = value => PLOT.left + (value / xMax) * PLOT.width;
+    const y = value => PLOT.bottom - (value / yMax) * PLOT.height;
+    const currentX = state.revenue <= xMax ? x(state.revenue) : null;
+    let markup = '';
+
+    for (let i = 0; i <= 4; i++) {
+      const v = yMax * i / 4;
+      const yy = y(v);
+      markup += `<line class="grid-line" x1="${PLOT.left}" y1="${yy}" x2="${PLOT.left + PLOT.width}" y2="${yy}"/>`;
+      markup += `<text class="axis-label" x="${PLOT.left - 10}" y="${yy + 4}" text-anchor="end">${escapeHtml(formatAxis(v))}</text>`;
+    }
+    for (let i = 0; i <= 4; i++) {
+      const v = xMax * i / 4;
+      const xx = x(v);
+      markup += `<line class="grid-line" x1="${xx}" y1="${PLOT.top}" x2="${xx}" y2="${PLOT.bottom}"/>`;
+      markup += `<text class="axis-label" x="${xx}" y="${PLOT.bottom + 27}" text-anchor="middle">${escapeHtml(formatAxis(v))}</text>`;
+    }
+    markup += `<line class="axis-line" x1="${PLOT.left}" y1="${PLOT.bottom}" x2="${PLOT.left + PLOT.width}" y2="${PLOT.bottom}"/>`;
+    markup += `<line class="axis-line" x1="${PLOT.left}" y1="${PLOT.top}" x2="${PLOT.left}" y2="${PLOT.bottom}"/>`;
+
+    let start = 0;
+    position.segments.forEach((segment, index) => {
+      const x1 = x(start), x2 = x(segment.to), top = y(segment.price);
+      const w = Math.max(0, x2 - x1);
+      markup += `<rect class="bar ${index % 2 ? 'alt' : ''}" x="${x1}" y="${top}" width="${w}" height="${Math.max(0, PLOT.bottom - top)}" rx="2"/>`;
+      markup += `<line class="bar-top" x1="${x1 + 1}" y1="${top}" x2="${Math.max(x1 + 1, x2 - 1)}" y2="${top}"/>`;
+      const center = x1 + w / 2;
+      const labelY = Math.max(PLOT.top + 13, top - 8);
+      markup += `<text class="price-text" x="${center}" y="${labelY}" text-anchor="middle">${escapeHtml(formatMoney(segment.price))}</text>`;
+      markup += `<circle class="price-handle" data-drag="price" data-index="${index}" cx="${center}" cy="${top}" r="7.5" aria-label="Preis der Stufe ${index + 1} verschieben"/>`;
+      if (index < position.segments.length - 1) {
+        markup += `<line class="boundary-line" x1="${x2}" y1="${PLOT.top}" x2="${x2}" y2="${PLOT.bottom + 5}"/>`;
+        markup += `<circle class="boundary-handle" data-drag="boundary" data-index="${index}" cx="${x2}" cy="${PLOT.bottom + 1}" r="9.5" aria-label="Umsatzgrenze verschieben"/>`;
+      }
+      start = segment.to;
+    });
+    if (currentX !== null) {
+      markup += `<line class="current-line" x1="${currentX}" y1="${PLOT.top}" x2="${currentX}" y2="${PLOT.bottom}"/>`;
+      markup += `<circle class="current-dot" cx="${currentX}" cy="${PLOT.top}" r="4"/>`;
+    }
+    svg.innerHTML = markup;
+    svg.dataset.yMax = String(yMax);
+  }
+
+  function niceYMax(maxPrice) {
+    const target = Math.max(1000, maxPrice * 1.25, maxPrice + 100);
+    const magnitude = Math.pow(10, Math.floor(Math.log10(target)));
+    const normalized = target / magnitude;
+    const nice = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 2.5 ? 2.5 : normalized <= 5 ? 5 : 10;
+    return nice * magnitude;
+  }
+
+  function renderPosition(position) {
+    const optional = position.kind === 'optional';
+    const inactiveClass = optional && !position.enabled ? ' disabled-overlay' : '';
+    const title = escapeHtml(position.name);
+    const icon = optional ? '＋' : '▦';
+    const steps = position.segments.map((segment, index) => {
+      const start = segmentStart(position, index);
+      const last = index === position.segments.length - 1;
+      return `<div class="step-row" data-step-row="${index}">
+        <div class="step-label">Stufe ${index + 1}<span class="sr-only"> ab ${whole.format(start)} Euro</span></div>
+        <label class="field-wrap"><span class="field-caption">${last ? 'Preis' : 'Preis der Stufe'}</span><input type="number" min="0" step="10" inputmode="decimal" value="${segment.price}" data-step-price="${index}" aria-label="Preis Stufe ${index + 1} in Euro"><span class="suffix">€</span></label>
+        <label class="field-wrap">${last ? '<span class="field-caption">Gilt ab Umsatz</span>' : '<span class="field-caption">Bis Umsatz</span>'}<input type="number" min="0" step="1000" inputmode="decimal" value="${last ? start : segment.to}" data-${last ? 'step-start' : 'step-boundary'}="${index}" ${last ? 'disabled' : ''} aria-label="${last ? 'Letzte Stufe ab Umsatz' : 'Umsatzgrenze Stufe ' + index + 1}"><span class="suffix">€</span></label>
+        <div class="step-actions">
+          <button class="icon-btn" type="button" data-action="split" data-index="${index}" title="Diese Stufe in der Mitte teilen" aria-label="Stufe ${index + 1} teilen">÷</button>
+          ${position.segments.length > 1 ? `<button class="icon-btn delete" type="button" data-action="remove-step" data-index="${index}" title="Stufe entfernen" aria-label="Stufe ${index + 1} entfernen">×</button>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+
+    return `<article class="position-card${inactiveClass}" data-position-id="${escapeHtml(position.id)}">
+      <div class="position-top">
+        <div style="flex:1;min-width:0">
+          <div class="position-title-group"><div class="position-icon" aria-hidden="true">${icon}</div><input class="position-name" type="text" value="${title}" data-position-name aria-label="Name der Position"></div>
+        </div>
+        <div class="position-tools">
+          <button class="btn btn-small edit-position" type="button" data-action="toggle-editor" aria-expanded="false" aria-controls="editor-${escapeHtml(position.id)}">✎ Bearbeiten</button>
+          ${optional ? `<label class="optional-toggle"><input type="checkbox" data-enabled ${position.enabled ? 'checked' : ''}><span>Aktiv</span></label><button class="icon-btn delete" type="button" data-action="remove-position" title="Position löschen" aria-label="Position löschen">×</button>` : '<span class="local-tag" style="padding:5px 8px;font-size:9px">Pflicht</span>'}
+        </div>
+      </div>
+      <div class="position-meta">${optional ? 'Zusatzleistung' : 'Immer enthalten · nicht abwählbar'} · aktuell <strong data-current-price>${escapeHtml(formatMoney(positionPrice(position)))}</strong></div>
+      <div class="position-editor" id="editor-${escapeHtml(position.id)}" hidden>
+        <div class="position-settings">
+          <span class="setting-label">Anzeigebereich der Preisstaffel</span>
+          <label class="inline-setting"><span>Umsatz bis</span><input type="number" min="1000" step="10000" inputmode="decimal" value="${position.xMax}" data-xmax aria-label="Dargestellter Umsatzbereich in Euro"><strong>€</strong></label>
+        </div>
+        <div class="chart-shell">
+          <div class="chart-head"><strong>Preisstaffel nach Umsatz</strong><span>Preis in € ↑</span></div>
+          <svg class="chart" data-chart-id="${escapeHtml(position.id)}" viewBox="0 0 760 260" role="img" aria-label="Diagramm der Preisstaffel. Obere Griffe ändern den Preis, untere Griffe ändern die Umsatzgrenze."></svg>
+          <div class="chart-legend"><span><i class="legend-mark"></i>Preis je Umsatzbereich</span><span><i class="legend-line"></i>Aktueller Umsatz</span></div>
+          <p class="drag-help">Griff oben ziehen = Preis ändern · Griff unten ziehen = Umsatzgrenze verschieben</p>
+        </div>
+        <div class="steps-area">
+          <div class="steps-head"><strong>Stufen bearbeiten</strong><span>Werte auch direkt eingeben</span></div>
+          ${steps}
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function renderPositions() {
+    positionsEl.innerHTML = state.positions.map(renderPosition).join('');
+    state.positions.forEach(renderChart);
+  }
+
+  function renderSummary() {
+    const total = sumTotal();
+    $('#totalValue').textContent = formatMoney(total);
+    $('#summaryTotal').textContent = formatMoney(total);
+    state.positions.forEach(position => {
+      const card = positionsEl.querySelector(`[data-position-id="${CSS.escape(position.id)}"]`);
+      const currentPrice = card && card.querySelector('[data-current-price]');
+      if (currentPrice) currentPrice.textContent = formatMoney(positionPrice(position));
+    });
+    $('#summaryLines').innerHTML = state.positions.map(position => {
+      const active = position.kind === 'base' || position.enabled;
+      const amount = active ? positionPrice(position) : 0;
+      return `<div class="summary-line ${active ? '' : 'off'}"><span class="line-name">${escapeHtml(position.name || 'Unbenannte Position')}${active ? '' : ' · aus'}</span><span class="line-value">${formatMoney(amount)}</span></div>`;
+    }).join('');
+  }
+
+  function renderAll() {
+    $('#revenueInput').value = state.revenue;
+    renderPositions();
+    renderSummary();
+  }
+
+  function refreshCharts() { state.positions.forEach(renderChart); }
+
+  function addPosition() {
+    state.positions.push({
+      id: makeId(), name: 'Neue Position', kind: 'optional', enabled: true,
+      xMax: 250000, segments: [{ to: 250000, price: 0 }]
+    });
+    renderAll(); scheduleSave();
+    const inputs = positionsEl.querySelectorAll('.position-name');
+    const last = inputs[inputs.length - 1];
+    if (last) { last.focus(); last.select(); }
+    showToast('Neue Zusatzposition wurde angelegt.');
+  }
+
+  function splitSegment(position, index) {
+    if (position.segments.length >= 20) { showToast('Maximal 20 Stufen pro Position.'); return; }
+    const segment = position.segments[index];
+    if (!segment || index >= position.segments.length) return;
+    const start = segmentStart(position, index);
+    const end = segment.to;
+    const middle = Math.round(((start + end) / 2) / 100) * 100;
+    const minGap = Math.max(100, position.xMax * 0.005);
+    if (middle - start < minGap || end - middle < minGap) { showToast('Der Bereich ist zu klein zum Teilen.'); return; }
+    position.segments.splice(index, 1,
+      { to: middle, price: segment.price },
+      { to: end, price: segment.price }
+    );
+    renderAll(); scheduleSave();
+  }
+
+  function removeSegment(position, index) {
+    if (position.segments.length <= 1) return;
+    const removed = position.segments[index];
+    if (index > 0) position.segments[index - 1].to = removed.to;
+    position.segments.splice(index, 1);
+    position.segments[position.segments.length - 1].to = position.xMax;
+    renderAll(); scheduleSave();
+  }
+
+  function removePosition(id) {
+    const position = getPosition(id);
+    if (!position || position.kind === 'base') return;
+    state.positions = state.positions.filter(p => p.id !== id);
+    renderAll(); scheduleSave(); showToast('Position wurde entfernt.');
+  }
+
+  function updateBoundary(position, index, value) {
+    if (index < 0 || index >= position.segments.length - 1) return;
+    const minGap = Math.max(100, position.xMax * 0.005);
+    const min = (index === 0 ? 0 : position.segments[index - 1].to) + minGap;
+    const max = position.segments[index + 1].to - minGap;
+    position.segments[index].to = Math.round(clamp(value, min, max) / 100) * 100;
+  }
+
+  function updatePositionControl(position, input) {
+    if (input.hasAttribute('data-position-name')) {
+      position.name = input.value;
+      renderSummary(); scheduleSave(); return;
+    }
+    if (input.hasAttribute('data-enabled')) {
+      position.enabled = input.checked;
+      const card = input.closest('.position-card');
+      card.classList.toggle('disabled-overlay', !position.enabled);
+      renderSummary(); scheduleSave(); return;
+    }
+    if (input.hasAttribute('data-xmax')) {
+      const nextMax = Math.max(1000, (position.segments.length + 1) * 200, toNum(input.value, position.xMax));
+      position.xMax = nextMax;
+      input.value = nextMax;
+      const minGap = Math.max(100, nextMax * 0.005);
+      let previous = 0;
+      for (let i = 0; i < position.segments.length - 1; i++) {
+        const maxAllowed = nextMax - minGap * (position.segments.length - i);
+        position.segments[i].to = clamp(position.segments[i].to, previous + minGap, Math.max(previous + minGap, maxAllowed));
+        previous = position.segments[i].to;
+      }
+      position.segments[position.segments.length - 1].to = nextMax;
+      renderChart(position); scheduleSave(); return;
+    }
+  }
+
+  positionsEl.addEventListener('input', event => {
+    const input = event.target;
+    const card = input.closest('.position-card');
+    if (!card) return;
+    const position = getPosition(card.dataset.positionId);
+    if (!position) return;
+    if (input.hasAttribute('data-step-price')) {
+      const index = Number(input.dataset.stepPrice);
+      if (position.segments[index]) position.segments[index].price = Math.max(0, toNum(input.value, 0));
+      renderChart(position); renderSummary(); scheduleSave();
+    } else if (input.hasAttribute('data-step-boundary')) {
+      const index = Number(input.dataset.stepBoundary);
+      updateBoundary(position, index, toNum(input.value, position.segments[index].to));
+      renderChart(position); scheduleSave();
+    } else if (input.hasAttribute('data-step-start')) {
+      // The starting turnover of the last stage is controlled by the preceding boundary.
+    } else {
+      updatePositionControl(position, input);
+    }
+  });
+  positionsEl.addEventListener('change', event => {
+    const input = event.target;
+    if (input.matches('[data-step-boundary]')) {
+      const card = input.closest('.position-card');
+      const pos = card && getPosition(card.dataset.positionId);
+      if (pos) { input.value = pos.segments[Number(input.dataset.stepBoundary)].to; renderChart(pos); scheduleSave(); }
+    }
+  });
+  positionsEl.addEventListener('click', event => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const card = button.closest('.position-card');
+    const position = card && getPosition(card.dataset.positionId);
+    if (!position) return;
+    const index = Number(button.dataset.index);
+    if (button.dataset.action === 'toggle-editor') {
+      const editor = card.querySelector('.position-editor');
+      const open = editor.hidden;
+      editor.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+      button.textContent = open ? '× Schließen' : '✎ Bearbeiten';
+      return;
+    }
+    if (button.dataset.action === 'split') splitSegment(position, index);
+    if (button.dataset.action === 'remove-step') removeSegment(position, index);
+    if (button.dataset.action === 'remove-position') removePosition(position.id);
+  });
+
+  $('#revenueInput').addEventListener('input', event => {
+    state.revenue = Math.max(0, toNum(event.target.value, 0));
+    renderSummary(); refreshCharts(); scheduleSave();
+  });
+
+  // Drag handles in each SVG edit the step height or the turnover boundary.
+  positionsEl.addEventListener('pointerdown', event => {
+    const handle = event.target.closest('[data-drag]');
+    if (!handle) return;
+    const svg = handle.closest('svg.chart');
+    const card = handle.closest('.position-card');
+    const position = card && getPosition(card.dataset.positionId);
+    if (!svg || !position) return;
+    const kind = handle.dataset.drag;
+    const index = Number(handle.dataset.index);
+    activeDrag = {
+      positionId: position.id, kind, index,
+      startPrice: kind === 'price' ? position.segments[index].price : null,
+      startBoundary: kind === 'boundary' ? position.segments[index].to : null,
+      yMax: toNum(svg.dataset.yMax, niceYMax(Math.max(...position.segments.map(s => s.price)))),
+      svg
+    };
+    event.preventDefault();
+  });
+  document.addEventListener('pointermove', event => {
+    if (!activeDrag) return;
+    const position = getPosition(activeDrag.positionId);
+    if (!position) return;
+    const rect = activeDrag.svg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const localX = (event.clientX - rect.left) / rect.width * 760;
+    const localY = (event.clientY - rect.top) / rect.height * 260;
+    if (activeDrag.kind === 'price') {
+      const newPrice = clamp(((PLOT.bottom - localY) / PLOT.height) * activeDrag.yMax, 0, activeDrag.yMax * 1.15);
+      position.segments[activeDrag.index].price = Math.round(newPrice * 100) / 100;
+    } else {
+      const value = ((localX - PLOT.left) / PLOT.width) * position.xMax;
+      updateBoundary(position, activeDrag.index, value);
+    }
+    renderChart(position); renderSummary();
+  });
+  document.addEventListener('pointerup', () => {
+    if (!activeDrag) return;
+    activeDrag = null; scheduleSave();
+  });
+  document.addEventListener('pointercancel', () => { if (activeDrag) { activeDrag = null; scheduleSave(); } });
+
+  function exportJson() {
+    // The exported JSON contains all calculation inputs and every editable price-curve segment.
+    const payload = {
+      app: 'Honorarrechner',
+      schemaVersion: 2,
+      exportedAt: new Date().toISOString(),
+      revenue: state.revenue,
+      positions: state.positions.map(position => ({
+        id: position.id,
+        name: position.name,
+        kind: position.kind,
+        enabled: position.enabled,
+        xMax: position.xMax,
+        segments: position.segments.map(segment => ({ to: segment.to, price: segment.price }))
+      }))
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url; anchor.download = `honorarrechner-konfiguration-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('JSON-Konfiguration inklusive aller Preisstaffeln exportiert.');
+  }
+
+  function exportPdf() {
+    const selected = state.positions.filter(position => position.kind === 'base' || position.enabled);
+    const total = selected.reduce((sum, position) => sum + positionPrice(position), 0);
+    const date = new Intl.DateTimeFormat('de-DE', { dateStyle: 'long' }).format(new Date());
+    const rows = selected.map(position => `<tr><td>${escapeHtml(position.name || 'Unbenannte Position')}</td><td>${escapeHtml(formatMoney(positionPrice(position)))}</td></tr>`).join('');
+    $('#printDocument').innerHTML = `
+      <div class="print-page">
+        <div class="print-brand">Honorarrechner</div>
+        <h1>Honorarübersicht</h1>
+        <p class="print-subtitle">Zusammenstellung der ausgewählten Honorarpositionen</p>
+        <div class="print-meta">
+          <div><small>Jahresumsatz</small><strong>${escapeHtml(formatMoney(state.revenue))}</strong></div>
+          <div><small>Erstellt am</small><strong>${escapeHtml(date)}</strong></div>
+        </div>
+        <table>
+          <thead><tr><th>Honorarposition</th><th>Betrag netto</th></tr></thead>
+          <tbody>${rows}</tbody>
+          <tfoot><tr><td>Gesamthonorar netto</td><td>${escapeHtml(formatMoney(total))}</td></tr></tfoot>
+        </table>
+        <div class="print-foot">Die Gesamtsumme umfasst das Grundpaket und alle zum Berechnungszeitpunkt aktivierten Zusatzpositionen. Alle Beträge verstehen sich netto.</div>
+      </div>`;
+    const originalTitle = document.title;
+    document.title = `Honoraruebersicht-${new Date().toISOString().slice(0, 10)}`;
+    const restoreTitle = () => { document.title = originalTitle; window.removeEventListener('afterprint', restoreTitle); };
+    window.addEventListener('afterprint', restoreTitle);
+    window.print();
+    // Some mobile browsers do not fire afterprint; title is nonessential, but restore on return too.
+    setTimeout(restoreTitle, 1500);
+  }
+
+  function importJsonFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        const source = parsed.state || (Array.isArray(parsed.positions) ? { revenue: parsed.revenue ?? parsed.settings?.revenue, positions: parsed.positions } : parsed);
+        const imported = normalizeState(source);
+        state = imported;
+        renderAll();
+        if (db) {
+          await writeSavedState(db, structuredClone(state));
+          setSaveStatus('Import gespeichert');
+        }
+        showToast('Daten wurden importiert.');
+      } catch (error) {
+        console.error(error);
+        showToast(error instanceof SyntaxError ? 'Die Datei ist kein gültiges JSON.' : (error.message || 'Import fehlgeschlagen.'));
+      }
+      $('#importFile').value = '';
+    };
+    reader.onerror = () => showToast('Datei konnte nicht gelesen werden.');
+    reader.readAsText(file);
+  }
+
+  $('#addPosition').addEventListener('click', addPosition);
+  $('#exportButton').addEventListener('click', exportJson);
+  $('#exportPdfButton').addEventListener('click', exportPdf);
+  $('#importButton').addEventListener('click', () => $('#importFile').click());
+  $('#importFile').addEventListener('change', event => importJsonFile(event.target.files && event.target.files[0]));
+
+  async function init() {
+    try {
+      db = await openDatabase();
+      const saved = await readSavedState(db);
+      if (saved) state = normalizeState(saved);
+      else await writeSavedState(db, structuredClone(state));
+      setSaveStatus('In diesem Browser gespeichert');
+    } catch (error) {
+      console.warn('IndexedDB nicht verfügbar:', error);
+      db = null; memoryOnly = true;
+      setSaveStatus('Nur für diese Sitzung', true);
+      showToast('IndexedDB ist nicht verfügbar. Exportiere deine Daten zur Sicherheit als JSON.');
+    }
+    renderAll();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
