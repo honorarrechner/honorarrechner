@@ -199,10 +199,12 @@
     .money-input-wrap span { right:11px; }
   }
   @media (max-width: 520px) {
-    .app-header { gap:8px; }
-    .header-actions { gap:5px; }
-    .header-actions .btn { padding:8px 9px; }
-    .header-actions .btn .full-label { display:none; }
+    /* On narrow screens the JSON controls get their own full-width row so their labels remain visible. */
+    .app-header { gap:9px; flex-wrap:wrap; padding:10px 14px; }
+    .brand { flex:1 1 100%; }
+    .header-actions { width:100%; gap:8px; justify-content:flex-start; }
+    .header-actions .btn { flex:1 1 0; min-width:0; padding:8px 7px; font-size:11px; white-space:nowrap; }
+    .header-actions .btn .full-label { display:inline; }
     .brand-title { font-size:13px; }
     h1 { font-size:32px; }
     .intro p { font-size:13px; }
@@ -219,23 +221,30 @@
     .revenue-panel { display:block; }
     .money-input-wrap { width:100%; margin-top:14px; }
     .position-card { padding:11px 10px; }
-    .position-top { gap:7px; }
+    .position-top { gap:8px; flex-wrap:wrap; }
+    .position-top > div:first-child { flex:1 1 100% !important; }
+    .position-tools { width:100%; justify-content:flex-start; }
     .position-icon { width:30px;height:30px; }
     .position-name { font-size:14px; }
     .optional-toggle { font-size:11px; gap:5px; }
     .edit-position { padding:6px 8px; font-size:11px; }
     .position-settings { padding:8px 9px; }
     .inline-setting input { width:108px; }
-    .step-row { grid-template-columns:1fr 1fr; gap:8px; padding:9px; }
+    /* Keep both numeric fields and their split/remove controls together on mobile. */
+    .step-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:7px; padding:8px; }
     .step-label { grid-column:1/-1; }
-    .step-actions { justify-content:flex-end; }
-    .field-wrap input { padding-top:9px;padding-bottom:9px; }
+    .step-actions { justify-content:flex-end; gap:4px; }
+    .icon-btn { width:34px; height:34px; flex:none; }
+    .field-wrap { min-width:0; }
+    .field-wrap input { padding:9px 23px 9px 6px; font-size:11px; }
+    .field-wrap .suffix { right:6px; font-size:9px; }
     .chart-head { font-size:10px; }
     .chart-legend { font-size:9px; gap:9px; }
     .editor-overlay { padding:0; align-items:flex-end; }
     .editor-dialog { width:100%; max-height:94dvh; padding:16px 13px max(16px, env(safe-area-inset-bottom)); border-radius:18px 18px 0 0; }
     .editor-modal-header { top:-16px; margin:-16px -13px 12px; padding:14px 13px 11px; }
     .editor-modal-header h2 { font-size:18px; }
+    .editor-modal-close { width:40px; height:40px; }
     .drag-help { font-size:9px; }
     .positions-head { align-items:flex-start; }
     .positions-head .btn { white-space:nowrap; }
